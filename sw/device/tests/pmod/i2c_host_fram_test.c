@@ -3,10 +3,12 @@
 // SPDX-License-Identifier: Apache-2.0
 #include <assert.h>
 
+#include "hw/top/dt/i2c.h"           // Generated.
+#include "hw/top/dt/pinmux.h"        // Generated.
+#include "hw/top/dt/rv_core_ibex.h"  // Generated.
 #include "sw/device/lib/arch/device.h"
 #include "sw/device/lib/base/macros.h"
 #include "sw/device/lib/base/memory.h"
-#include "sw/device/lib/base/mmio.h"
 #include "sw/device/lib/dif/dif_i2c.h"
 #include "sw/device/lib/runtime/hart.h"
 #include "sw/device/lib/runtime/log.h"
@@ -17,7 +19,6 @@
 #include "sw/device/lib/testing/test_framework/ottf_main.h"
 
 #include "hw/top/i2c_regs.h"  // Generated.
-#include "hw/top_earlgrey/sw/autogen/top_earlgrey.h"
 
 static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__,
               "This test assumes the target platform is little endian.");
@@ -34,7 +35,7 @@ enum {
 
   kDefaultTimeoutMicros = 5000,
 
-  kI2cInstances = 3,
+  kI2cInstances = kDtI2cCount,
 };
 
 static status_t write_byte(dif_i2c_t *i2c, const uint8_t addr[2],
@@ -135,9 +136,7 @@ static status_t throughput(dif_i2c_t *i2c, uint32_t expected_kbps) {
   enum { kTimeoutMicros = 1000 * 1000, kTxSize = 512 };
 
   dif_rv_core_ibex_t rv_core_ibex;
-  CHECK_DIF_OK(dif_rv_core_ibex_init(
-      mmio_region_from_addr(TOP_EARLGREY_RV_CORE_IBEX_CFG_BASE_ADDR),
-      &rv_core_ibex));
+  CHECK_DIF_OK(dif_rv_core_ibex_init_from_dt(kDtRvCoreIbex, &rv_core_ibex));
 
   const uint8_t kAddr[2] = {0x04, 0x00};
   uint8_t data[kTxSize + sizeof(kAddr)] = {kAddr[0], kAddr[1]};
@@ -176,16 +175,9 @@ static status_t throughput(dif_i2c_t *i2c, uint32_t expected_kbps) {
 static status_t i2c_configure(dif_i2c_t *i2c, dif_pinmux_t *pinmux,
                               uint8_t i2c_instance,
                               i2c_pinmux_platform_id_t platform) {
-  const uintptr_t kI2cBaseAddrTable[] = {TOP_EARLGREY_I2C0_BASE_ADDR,
-                                         TOP_EARLGREY_I2C1_BASE_ADDR,
-                                         TOP_EARLGREY_I2C2_BASE_ADDR};
-  TRY_CHECK(i2c_instance < ARRAYSIZE(kI2cBaseAddrTable));
+  TRY_CHECK(i2c_instance < kDtI2cCount);
 
-  mmio_region_t base_addr =
-      mmio_region_from_addr(kI2cBaseAddrTable[i2c_instance]);
-  TRY(dif_i2c_init(base_addr, i2c));
-
-  base_addr = mmio_region_from_addr(TOP_EARLGREY_PINMUX_BASE_ADDR);
+  TRY(dif_i2c_init_from_dt((dt_i2c_t)i2c_instance, i2c));
 
   TRY(i2c_testutils_select_pinmux(pinmux, i2c_instance, platform));
 
@@ -220,8 +212,7 @@ bool test_main(void) {
   dif_pinmux_t pinmux;
   dif_i2c_t i2c;
 
-  CHECK_DIF_OK(dif_pinmux_init(
-      mmio_region_from_addr(TOP_EARLGREY_PINMUX_BASE_ADDR), &pinmux));
+  CHECK_DIF_OK(dif_pinmux_init_from_dt(kDtPinmuxFirst, &pinmux));
 
   if (kDeviceType == kDeviceSilicon) {
     // On silicon, set tighter thresholds as we expect to be much closer

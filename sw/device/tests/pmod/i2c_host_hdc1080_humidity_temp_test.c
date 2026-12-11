@@ -3,10 +3,12 @@
 // SPDX-License-Identifier: Apache-2.0
 #include <assert.h>
 
+#include "hw/top/dt/i2c.h"           // Generated.
+#include "hw/top/dt/pinmux.h"        // Generated.
+#include "hw/top/dt/rv_core_ibex.h"  // Generated.
 #include "sw/device/lib/arch/device.h"
 #include "sw/device/lib/base/macros.h"
 #include "sw/device/lib/base/memory.h"
-#include "sw/device/lib/base/mmio.h"
 #include "sw/device/lib/dif/dif_i2c.h"
 #include "sw/device/lib/runtime/hart.h"
 #include "sw/device/lib/runtime/irq.h"
@@ -18,7 +20,6 @@
 #include "sw/device/lib/testing/test_framework/ottf_main.h"
 
 #include "hw/top/i2c_regs.h"  // Generated.
-#include "hw/top_earlgrey/sw/autogen/top_earlgrey.h"
 
 OTTF_DEFINE_TEST_CONFIG();
 
@@ -100,18 +101,14 @@ static status_t read_humidity(void) {
 }
 
 static status_t test_init(void) {
-  mmio_region_t base_addr =
-      mmio_region_from_addr(TOP_EARLGREY_RV_CORE_IBEX_CFG_BASE_ADDR);
+  TRY(dif_rv_core_ibex_init_from_dt(kDtRvCoreIbex, &rv_core_ibex));
 
-  TRY(dif_rv_core_ibex_init(base_addr, &rv_core_ibex));
+  TRY(dif_i2c_init_from_dt(kDtI2c2, &i2c));
 
-  base_addr = mmio_region_from_addr(TOP_EARLGREY_I2C2_BASE_ADDR);
-  TRY(dif_i2c_init(base_addr, &i2c));
+  TRY(dif_pinmux_init_from_dt(kDtPinmuxFirst, &pinmux));
 
-  base_addr = mmio_region_from_addr(TOP_EARLGREY_PINMUX_BASE_ADDR);
-  TRY(dif_pinmux_init(base_addr, &pinmux));
-
-  TRY(i2c_testutils_select_pinmux(&pinmux, 2, I2cPinmuxPlatformIdCw340));
+  TRY(i2c_testutils_select_pinmux(&pinmux, (uint8_t)kDtI2c2,
+                                  I2cPinmuxPlatformIdCw340));
 
   TRY(dif_i2c_host_set_enabled(&i2c, kDifToggleEnabled));
 

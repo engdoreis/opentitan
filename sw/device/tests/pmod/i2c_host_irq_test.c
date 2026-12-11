@@ -3,10 +3,13 @@
 // SPDX-License-Identifier: Apache-2.0
 #include <assert.h>
 
+#include "hw/top/dt/i2c.h"           // Generated.
+#include "hw/top/dt/pinmux.h"        // Generated.
+#include "hw/top/dt/rv_core_ibex.h"  // Generated.
+#include "hw/top/dt/rv_plic.h"       // Generated.
 #include "sw/device/lib/arch/device.h"
 #include "sw/device/lib/base/macros.h"
 #include "sw/device/lib/base/memory.h"
-#include "sw/device/lib/base/mmio.h"
 #include "sw/device/lib/dif/dif_i2c.h"
 #include "sw/device/lib/dif/dif_rv_plic.h"
 #include "sw/device/lib/runtime/hart.h"
@@ -20,7 +23,6 @@
 #include "sw/device/lib/testing/test_framework/ottf_main.h"
 
 #include "hw/top/i2c_regs.h"  // Generated.
-#include "hw/top_earlgrey/sw/autogen/top_earlgrey.h"
 
 static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__,
               "This test assumes the target platform is little endian.");
@@ -34,13 +36,15 @@ OTTF_DEFINE_TEST_CONFIG();
  * busy.
  */
 enum {
-  kHart = kTopEarlgreyPlicTargetIbex0,
+  kPlicTarget = 0,
   kIrqVoid = UINT32_MAX,
   kDeviceAddr = 0x52,
 
   // Default timeout for i2c reads.
   kDefaultTimeoutMicros = 5000,
 };
+
+static const dt_i2c_t kI2cDt = kDtI2c2;
 
 static dif_rv_core_ibex_t rv_core_ibex;
 static dif_pinmux_t pinmux;
@@ -66,17 +70,14 @@ static volatile dif_i2c_irq_t irq_fired;
  */
 static status_t external_isr(void) {
   dif_rv_plic_irq_id_t plic_irq_id;
-  TRY(dif_rv_plic_irq_claim(&plic, kHart, &plic_irq_id));
+  TRY(dif_rv_plic_irq_claim(&plic, kPlicTarget, &plic_irq_id));
 
-  top_earlgrey_plic_peripheral_t peripheral = (top_earlgrey_plic_peripheral_t)
-      top_earlgrey_plic_interrupt_for_peripheral[plic_irq_id];
-  TRY_CHECK(peripheral == kTopEarlgreyPlicPeripheralI2c2,
+  dt_instance_id_t devid = dt_plic_id_to_instance_id(plic_irq_id);
+  TRY_CHECK(devid == dt_i2c_instance_id(kI2cDt),
             "IRQ from incorrect peripheral: exp = %d(i2c2), found = %d",
-            kTopEarlgreyPlicPeripheralI2c2, peripheral);
+            dt_i2c_instance_id(kI2cDt), devid);
 
-  irq_fired =
-      (dif_i2c_irq_t)(plic_irq_id - (dif_rv_plic_irq_id_t)
-                                        kTopEarlgreyPlicIrqIdI2c2FmtThreshold);
+  irq_fired = dt_i2c_irq_from_plic_id(kI2cDt, plic_irq_id);
 
   LOG_INFO("%s: plic:%d, i2c:%d", __func__, plic_irq_id, irq_fired);
 
@@ -91,7 +92,7 @@ static status_t external_isr(void) {
   }
 
   // Complete the IRQ at PLIC.
-  TRY(dif_rv_plic_irq_complete(&plic, kHart, plic_irq_id));
+  TRY(dif_rv_plic_irq_complete(&plic, kPlicTarget, plic_irq_id));
   return OK_STATUS();
 }
 
@@ -292,27 +293,22 @@ static status_t rx_overflow_irq(void) {
 }
 
 static status_t test_init(void) {
-  mmio_region_t base_addr =
-      mmio_region_from_addr(TOP_EARLGREY_RV_CORE_IBEX_CFG_BASE_ADDR);
+  TRY(dif_rv_core_ibex_init_from_dt(kDtRvCoreIbex, &rv_core_ibex));
 
-  TRY(dif_rv_core_ibex_init(base_addr, &rv_core_ibex));
+  TRY(dif_i2c_init_from_dt(kI2cDt, &i2c));
 
-  base_addr = mmio_region_from_addr(TOP_EARLGREY_I2C2_BASE_ADDR);
-  TRY(dif_i2c_init(base_addr, &i2c));
+  TRY(dif_pinmux_init_from_dt(kDtPinmuxFirst, &pinmux));
 
-  base_addr = mmio_region_from_addr(TOP_EARLGREY_PINMUX_BASE_ADDR);
-  TRY(dif_pinmux_init(base_addr, &pinmux));
-
-  TRY(i2c_testutils_select_pinmux(&pinmux, 2, I2cPinmuxPlatformIdCw340));
+  TRY(i2c_testutils_select_pinmux(&pinmux, (uint8_t)kI2cDt,
+                                  I2cPinmuxPlatformIdCw340));
 
   TRY(dif_i2c_host_set_enabled(&i2c, kDifToggleEnabled));
 
-  base_addr = mmio_region_from_addr(TOP_EARLGREY_RV_PLIC_BASE_ADDR);
-  TRY(dif_rv_plic_init(base_addr, &plic));
+  TRY(dif_rv_plic_init_from_dt(kDtRvPlic, &plic));
 
-  rv_plic_testutils_irq_range_enable(&plic, kHart,
-                                     kTopEarlgreyPlicIrqIdI2c2FmtThreshold,
-                                     kTopEarlgreyPlicIrqIdI2c2HostTimeout);
+  rv_plic_testutils_irq_range_enable(
+      &plic, kPlicTarget, dt_i2c_irq_to_plic_id(kI2cDt, kDtI2cIrqFmtThreshold),
+      dt_i2c_irq_to_plic_id(kI2cDt, kDtI2cIrqHostTimeout));
 
   // Enable the external IRQ at Ibex.
   irq_global_ctrl(true);
