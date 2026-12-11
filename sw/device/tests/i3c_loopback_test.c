@@ -214,6 +214,10 @@ bool test_main(void) {
       // Configure a single Virtual Target at static address 0x1b.
       ctx_targ.targ_cfg[0].static_addr_valid = true;
       ctx_targ.targ_cfg[0].static_addr = static_addr;
+      // This test pre-programs the dynamic address rather than exercising
+      // SETDASA/ENTDAA; there is no DAA in this test.
+      ctx_targ.targ_cfg[0].dynamic_addr_valid = true;
+      ctx_targ.targ_cfg[0].dynamic_addr = static_addr;
 
       // Set up the Controller and Target.
       // - these should be separate I3C instances.
