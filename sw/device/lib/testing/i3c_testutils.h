@@ -353,4 +353,21 @@ status_t i3c_testutils_private_write_collect(
     i3c_testutils_ctx_t *ctx, dif_i3c_tti_rx_desc_t *rx_desc, uint32_t *buf,
     uint16_t bufsz, i3c_testutils_privw_flags_t *flags);
 
+/**
+ * Wait for a Virtual Target to be assigned a dynamic address, e.g. by the
+ * Active Controller issuing SETDASA or ENTDAA.
+ *
+ * @param ctx Context for this I3C instance.
+ * @param idx The index number of the Virtual Target.
+ * @param dyn_addr Receives the assigned dynamic address.
+ * @param timeout_usec Maximum time to wait, in microseconds.
+ * @return Status code indicating the result of this operation.
+ */
+OT_WARN_UNUSED_RESULT
+status_t i3c_testutils_target_dyn_addr_wait(i3c_testutils_ctx_t *ctx,
+                                            uint8_t idx, uint8_t *dyn_addr,
+                                            uint32_t timeout_usec);
+
+// TODO: Make `unsigned id` and `uint8_t idx` consistent!
+
 #endif  // OPENTITAN_SW_DEVICE_LIB_TESTING_I3C_TESTUTILS_H_

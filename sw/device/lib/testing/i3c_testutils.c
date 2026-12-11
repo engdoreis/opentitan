@@ -6,6 +6,7 @@
 
 #include "sw/device/lib/dif/dif_i3c.h"
 #include "sw/device/lib/runtime/hart.h"
+#include "sw/device/lib/runtime/ibex.h"
 #include "sw/device/lib/testing/test_framework/check.h"
 
 #include "hw/top_earlgrey/sw/autogen/top_earlgrey.h"  // Generated.
@@ -700,6 +701,21 @@ status_t i3c_testutils_private_write_collect(
     *flags = 0;
   }
   return OK_STATUS();
+}
+
+status_t i3c_testutils_target_dyn_addr_wait(i3c_testutils_ctx_t *ctx,
+                                            uint8_t idx, uint8_t *dyn_addr,
+                                            uint32_t timeout_usec) {
+  ibex_timeout_t timeout = ibex_timeout_init(timeout_usec);
+  dif_i3c_targ_config_t cfg;
+  do {
+    TRY(dif_i3c_targ_config_get(&ctx->i3c, idx, &cfg));
+    if (cfg.dynamic_addr_valid) {
+      *dyn_addr = cfg.dynamic_addr;
+      return OK_STATUS();
+    }
+  } while (!ibex_timeout_check(&timeout));
+  return DEADLINE_EXCEEDED();
 }
 
 // Allocate a new TID that does not collide with those in use.
