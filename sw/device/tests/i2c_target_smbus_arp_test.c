@@ -296,11 +296,8 @@ static status_t test_init(void) {
   base_addr = mmio_region_from_addr(TOP_EARLGREY_I2C0_BASE_ADDR);
   TRY(dif_i2c_init(base_addr, &i2c));
 
-  i2c_pinmux_platform_id_t platform = I2cPinmuxPlatformIdHyper310;
+  i2c_pinmux_platform_id_t platform = I2cPinmuxPlatformIdCw340;
   switch (kDeviceType) {
-    case kDeviceFpgaCw310:
-      platform = I2cPinmuxPlatformIdHyper310;
-      break;
     case kDeviceFpgaCw340:
       platform = I2cPinmuxPlatformIdCw340;
       break;

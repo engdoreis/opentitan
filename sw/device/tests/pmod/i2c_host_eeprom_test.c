@@ -191,7 +191,7 @@ bool test_main(void) {
   CHECK_DIF_OK(dif_pinmux_init(
       mmio_region_from_addr(TOP_EARLGREY_PINMUX_BASE_ADDR), &pinmux));
 
-  i2c_pinmux_platform_id_t platform = I2cPinmuxPlatformIdCw310Pmod;
+  i2c_pinmux_platform_id_t platform = I2cPinmuxPlatformIdCw340;
   status_t test_result = OK_STATUS();
   for (uint8_t i2c_instance = 0; i2c_instance < 3; ++i2c_instance) {
     LOG_INFO("Testing i2c%d", i2c_instance);
