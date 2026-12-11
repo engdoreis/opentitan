@@ -6892,7 +6892,24 @@ opentitan_test(
         "//sw/device/lib/dif:i3c",
         "//sw/device/lib/dif:rv_plic",
         "//sw/device/lib/testing:i3c_testutils",
-        "//sw/device/lib/testing/test_framework:ottf_main"
+        "//sw/device/lib/testing/test_framework:ottf_main",
+    ],
+)
+
+opentitan_test(
+    name = "i3c_target_smoketest",
+    srcs = ["i3c_target_smoketest.c"],
+    exec_env = dicts.add(
+        EARLGREY_TEST_ENVS,
+        EARLGREY_SILICON_OWNER_ROM_EXT_ENVS,
+    ),
+    fpga = fpga_params(test_cmd = """--bootstrap="{firmware}" """),
+    silicon = silicon_params(test_cmd = """--bootstrap="{firmware}" """),
+    deps = [
+        "//hw/top/dt",
+        "//sw/device/lib/dif:i3c",
+        "//sw/device/lib/testing:i3c_testutils",
+        "//sw/device/lib/testing/test_framework:ottf_main",
     ],
 )
 
