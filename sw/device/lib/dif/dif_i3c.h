@@ -500,6 +500,10 @@ typedef struct dif_i3c_ctrl_config {
 typedef struct dif_i3c_targ_config {
   bool static_addr_valid;
   uint8_t static_addr;
+  /** Normally false: leave the Controller to assign an address via
+   * SETDASA/ENTDAA. */
+  bool dynamic_addr_valid;
+  uint8_t dynamic_addr;
 } dif_i3c_targ_config_t;
 
 // Interrupt groups.
@@ -682,6 +686,21 @@ dif_result_t dif_i3c_ctrl_configure(const dif_i3c_t *i3c,
 OT_WARN_UNUSED_RESULT
 dif_result_t dif_i3c_targ_configure(const dif_i3c_t *i3c, unsigned id,
                                     const dif_i3c_targ_config_t *cfg);
+
+/**
+ * Read back a Virtual Target's current address configuration.
+ *
+ * Reports the live contents of TARG_ADDR_n, including the dynamic address
+ * assigned by the Controller via SETDASA/ENTDAA, if any.
+ *
+ * @param i3c An I3C block.
+ * @param id The number of the Virtual Target to query.
+ * @param[out] cfg Receives the current configuration.
+ * @return The result of the operation.
+ */
+OT_WARN_UNUSED_RESULT
+dif_result_t dif_i3c_targ_config_get(const dif_i3c_t *i3c, unsigned id,
+                                     dif_i3c_targ_config_t *cfg);
 
 /**
  * Return the current global state of the I3C Target peripheral.
@@ -871,6 +890,18 @@ dif_result_t dif_i3c_targ_buf_levels_read(const dif_i3c_t *i3c,
 OT_WARN_UNUSED_RESULT
 dif_result_t dif_i3c_targ_tx_levels_read(const dif_i3c_t *i3c, unsigned id,
                                          dif_i3c_tti_tx_levels_t *levels);
+
+/**
+ * Read the per-Virtual-Target Suspended bits of TARG_PIO_CONTROL; hardware
+ * sets the bit for a Virtual Target when a transmit error occurs.
+ *
+ * @param i3c An I3C block.
+ * @param[out] suspended Receives the Suspended bits, one per Virtual Target.
+ * @return The result of the operation.
+ */
+OT_WARN_UNUSED_RESULT
+dif_result_t dif_i3c_targ_suspended_get(const dif_i3c_t *i3c,
+                                        uint32_t *suspended);
 
 /**
  * Set the Controller Queue thresholds.

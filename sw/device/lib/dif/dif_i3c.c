@@ -235,11 +235,10 @@ dif_result_t dif_i3c_targ_configure(const dif_i3c_t *i3c, unsigned idx,
   addr = bitfield_bit32_write(addr, I3C_TARG_ADDR_0_STATIC_ADDR_VALID_0_BIT,
                               cfg->static_addr_valid ? 1u : 0u);
 
-  // TODO: This should not be done, but we presently do not have DAA working.
   addr = bitfield_field32_write(addr, I3C_TARG_ADDR_0_DYNAMIC_ADDR_0_FIELD,
-                                cfg->static_addr);
+                                cfg->dynamic_addr);
   addr = bitfield_bit32_write(addr, I3C_TARG_ADDR_0_DYNAMIC_ADDR_VALID_0_BIT,
-                              cfg->static_addr_valid ? 1u : 0u);
+                              cfg->dynamic_addr_valid ? 1u : 0u);
 
   mmio_region_write32(i3c->base_addr,
                       I3C_TARG_ADDR_0_REG_OFFSET + (ptrdiff_t)(idx * 4u), addr);
@@ -247,6 +246,27 @@ dif_result_t dif_i3c_targ_configure(const dif_i3c_t *i3c, unsigned idx,
   // TODO: Other configuration - max read/write, mwl, mrl, ibi.
   //  mmio_region_write32(i3c->base_addr, I3C_TARG_);
   //  mmio_region_write32(i3c->base_addr, I3C_TARG_);
+
+  return kDifOk;
+}
+
+// Read back a Virtual Target's current address configuration.
+dif_result_t dif_i3c_targ_config_get(const dif_i3c_t *i3c, unsigned idx,
+                                     dif_i3c_targ_config_t *cfg) {
+  if (i3c == NULL || cfg == NULL) {
+    return kDifBadArg;
+  }
+
+  uint32_t addr = mmio_region_read32(
+      i3c->base_addr, I3C_TARG_ADDR_0_REG_OFFSET + (ptrdiff_t)(idx * 4u));
+  cfg->static_addr =
+      (uint8_t)bitfield_field32_read(addr, I3C_TARG_ADDR_0_STATIC_ADDR_0_FIELD);
+  cfg->static_addr_valid =
+      bitfield_bit32_read(addr, I3C_TARG_ADDR_0_STATIC_ADDR_VALID_0_BIT);
+  cfg->dynamic_addr = (uint8_t)bitfield_field32_read(
+      addr, I3C_TARG_ADDR_0_DYNAMIC_ADDR_0_FIELD);
+  cfg->dynamic_addr_valid =
+      bitfield_bit32_read(addr, I3C_TARG_ADDR_0_DYNAMIC_ADDR_VALID_0_BIT);
 
   return kDifOk;
 }
@@ -487,6 +507,20 @@ dif_result_t dif_i3c_targ_tx_levels_read(const dif_i3c_t *i3c, unsigned id,
       vals, I3C_TARG_TX_QUEUE_STATUS_LEVEL_0_TX_BUF_FREE_LVL_0_FIELD);
   levels->tx_desc_free = (uint8_t)bitfield_field32_read(
       vals, I3C_TARG_TX_QUEUE_STATUS_LEVEL_0_TX_DESC_FREE_LVL_0_FIELD);
+  return kDifOk;
+}
+
+// Return the per-Virtual-Target TX Suspended bits of TARG_PIO_CONTROL.
+dif_result_t dif_i3c_targ_suspended_get(const dif_i3c_t *i3c,
+                                        uint32_t *suspended) {
+  if (i3c == NULL || suspended == NULL) {
+    return kDifBadArg;
+  }
+
+  uint32_t pio_control =
+      mmio_region_read32(i3c->base_addr, I3C_TARG_PIO_CONTROL_REG_OFFSET);
+  *suspended = bitfield_field32_read(pio_control,
+                                     I3C_TARG_PIO_CONTROL_TX_SUSPENDED_FIELD);
   return kDifOk;
 }
 
