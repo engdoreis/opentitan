@@ -12,6 +12,7 @@
 #include "sw/device/lib/runtime/hart.h"
 #include "sw/device/lib/runtime/log.h"
 #include "sw/device/lib/runtime/print.h"
+#include "sw/device/lib/testing/i3c_bob_testutils.h"
 #include "sw/device/lib/testing/spi_device_testutils.h"
 #include "sw/device/lib/testing/spi_flash_testutils.h"
 #include "sw/device/lib/testing/spi_host_testutils.h"
@@ -26,12 +27,23 @@ static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__,
 
 OTTF_DEFINE_TEST_CONFIG();
 
+enum {
+  // Index of the Winbond flash chip in the BoB's SPI chip-select mux.
+  kWinbondSpiCs = 0,
+};
+
 static void init_test(dif_spi_host_t *spi_host) {
   dif_pinmux_t pinmux;
   mmio_region_t addr = mmio_region_from_addr(TOP_EARLGREY_PINMUX_BASE_ADDR);
   CHECK_DIF_OK(dif_pinmux_init(addr, &pinmux));
 
   CHECK_STATUS_OK(spi_host1_pinmux_connect_to_bob(&pinmux));
+
+  // Have the BoB select the Winbond flash chip before talking to it.
+  i3c_bob_ctx_t bob;
+  CHECK_STATUS_OK(i3c_bob_init(&bob));
+  CHECK_STATUS_OK(i3c_bob_spi_cs_select(&bob, kWinbondSpiCs));
+  CHECK_STATUS_OK(i3c_bob_fin(&bob));
 
   addr = mmio_region_from_addr(TOP_EARLGREY_SPI_HOST1_BASE_ADDR);
   CHECK_DIF_OK(dif_spi_host_init(addr, spi_host));
