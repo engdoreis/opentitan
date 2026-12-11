@@ -308,6 +308,24 @@ cc_library(
 )
 
 cc_library(
+    name = "i3c_bob_testutils",
+    srcs = ["i3c_bob_testutils.c"],
+    hdrs = ["i3c_bob_testutils.h"],
+    target_compatible_with = [OPENTITAN_CPU],
+    deps = [
+        "//hw/top/dt",
+        "//sw/device/lib/base:memory",
+        "//sw/device/lib/base:status",
+        "//sw/device/lib/dif:gpio",
+        "//sw/device/lib/dif:i2c",
+        "//sw/device/lib/dif:pinmux",
+        "//sw/device/lib/testing:i2c_testutils",
+        "//sw/device/lib/testing:pinmux_testutils",
+        "//sw/device/lib/testing/test_framework:check",
+    ],
+)
+
+cc_library(
     name = "i3c_testutils",
     srcs = ["i3c_testutils.c"],
     hdrs = ["i3c_testutils.h"],
