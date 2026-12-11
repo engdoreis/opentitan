@@ -6880,14 +6880,12 @@ opentitan_test(
     fpga = fpga_params(
         test_cmd = """
             --bootstrap="{firmware}"
-        """
-#       test_harness = "//sw/host/tests/chip/i2c_target",
+        """,
     ),
     silicon = silicon_params(
         test_cmd = """
             --bootstrap="{firmware}"
-        """
-#       test_harness = "//sw/host/tests/chip/i2c_target",
+        """,
     ),
     deps = [
         "//hw/top/dt",
