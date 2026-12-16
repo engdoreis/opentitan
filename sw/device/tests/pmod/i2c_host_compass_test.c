@@ -100,11 +100,11 @@ static status_t take_measurement(void) {
 static status_t test_init(void) {
   TRY(dif_rv_core_ibex_init_from_dt(kDtRvCoreIbex, &rv_core_ibex));
 
-  TRY(dif_i2c_init_from_dt(kDtI2c2, &i2c));
+  TRY(dif_i2c_init_from_dt(kDtI2c1, &i2c));
 
   TRY(dif_pinmux_init_from_dt(kDtPinmuxFirst, &pinmux));
 
-  TRY(i2c_testutils_select_pinmux(&pinmux, (uint8_t)kDtI2c2,
+  TRY(i2c_testutils_select_pinmux(&pinmux, (uint8_t)kDtI2c1,
                                   I2cPinmuxPlatformIdCw340));
 
   TRY(dif_i2c_host_set_enabled(&i2c, kDifToggleEnabled));
@@ -116,7 +116,7 @@ static status_t reset_i2c_and_check(void) {
   dif_rstmgr_t rstmgr;
   TRY(dif_rstmgr_init_from_dt(kDtRstmgr, &rstmgr));
 
-  dt_reset_t reset = dt_i2c_reset(kDtI2c2, kDtI2cResetRst);
+  dt_reset_t reset = dt_i2c_reset(kDtI2c1, kDtI2cResetRst);
   size_t sw_reset_index;
   TRY(dif_rstmgr_get_sw_reset_index(kDtRstmgr, reset, &sw_reset_index));
   TRY(dif_rstmgr_software_reset(&rstmgr, sw_reset_index,

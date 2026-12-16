@@ -44,7 +44,7 @@ enum {
   kDefaultTimeoutMicros = 5000,
 };
 
-static const dt_i2c_t kI2cDt = kDtI2c2;
+static const dt_i2c_t kI2cDt = kDtI2c1;
 
 static dif_rv_core_ibex_t rv_core_ibex;
 static dif_pinmux_t pinmux;
@@ -74,7 +74,7 @@ static status_t external_isr(void) {
 
   dt_instance_id_t devid = dt_plic_id_to_instance_id(plic_irq_id);
   TRY_CHECK(devid == dt_i2c_instance_id(kI2cDt),
-            "IRQ from incorrect peripheral: exp = %d(i2c2), found = %d",
+            "IRQ from incorrect peripheral: exp = %d(i2c1), found = %d",
             dt_i2c_instance_id(kI2cDt), devid);
 
   irq_fired = dt_i2c_irq_from_plic_id(kI2cDt, plic_irq_id);

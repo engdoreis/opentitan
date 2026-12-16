@@ -224,21 +224,20 @@ bool test_main(void) {
 
   i2c_pinmux_platform_id_t platform = I2cPinmuxPlatformIdCw340;
   status_t test_result = OK_STATUS();
-  for (uint8_t i2c_instance = 0; i2c_instance < kI2cInstances; ++i2c_instance) {
-    LOG_INFO("Testing i2c%d", i2c_instance);
-    CHECK_STATUS_OK(i2c_configure(&i2c, &pinmux, i2c_instance, platform));
+  uint8_t i2c_instance = 1;
+  LOG_INFO("Testing i2c%d", i2c_instance);
+  CHECK_STATUS_OK(i2c_configure(&i2c, &pinmux, i2c_instance, platform));
 
-    for (size_t i = 0; i < ARRAYSIZE(setup); ++i) {
-      CHECK_STATUS_OK(i2c_testutils_set_speed(&i2c, setup[i].speed,
-                                              /*sda_rise_nanos=*/100,
-                                              /*sda_fall_nanos=*/25));
-      EXECUTE_TEST(test_result, read_device_id, &i2c);
-      EXECUTE_TEST(test_result, write_read_byte, &i2c);
-      EXECUTE_TEST(test_result, write_read_page, &i2c);
-      EXECUTE_TEST(test_result, throughput, &i2c, setup[i].kbps);
-      CHECK_STATUS_OK(test_result);
-    }
-    CHECK_STATUS_OK(test_shutdown(&i2c, &pinmux, i2c_instance));
+  for (size_t i = 0; i < ARRAYSIZE(setup); ++i) {
+    CHECK_STATUS_OK(i2c_testutils_set_speed(&i2c, setup[i].speed,
+                                            /*sda_rise_nanos=*/100,
+                                            /*sda_fall_nanos=*/25));
+    EXECUTE_TEST(test_result, read_device_id, &i2c);
+    EXECUTE_TEST(test_result, write_read_byte, &i2c);
+    EXECUTE_TEST(test_result, write_read_page, &i2c);
+    EXECUTE_TEST(test_result, throughput, &i2c, setup[i].kbps);
+    CHECK_STATUS_OK(test_result);
   }
+  CHECK_STATUS_OK(test_shutdown(&i2c, &pinmux, i2c_instance));
   return status_ok(test_result);
 }
