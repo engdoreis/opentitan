@@ -166,6 +166,13 @@ status_t i2c_testutils_write(const dif_i2c_t *i2c, uint8_t addr,
   flags.stop = !skip_stop;
   TRY(dif_i2c_write_byte_raw(i2c, data[byte_count - 1], flags));
 
+  dif_i2c_controller_halt_events_t halt_events = {0};
+  TRY(dif_i2c_get_controller_halt_events(i2c, &halt_events));
+  if (halt_events.nack_received) {
+    LOG_INFO("Nake received");
+    return OK_STATUS(false);
+  }
+
   // TODO: Check for errors / status.
   return OK_STATUS();
 }

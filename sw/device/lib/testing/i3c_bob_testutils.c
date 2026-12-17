@@ -41,14 +41,16 @@ enum {
  *   [start, addr, offset, data-0, .., data-n, stop]
  */
 static status_t reg_write(i3c_bob_ctx_t *ctx, size_t offset,
-                          const uint8_t *data, size_t len) {
+    const uint8_t *data, size_t len) {
   TRY_CHECK(len > 0u && offset + len <= sizeof(i3c_bob_config_t));
   // One byte of offset plus the largest span this library ever writes.
   uint8_t buf[1u + sizeof(i3c_bob_config_t)];
   buf[0] = (uint8_t)offset;
   memcpy(&buf[1], data, len);
-  return i2c_testutils_write(&ctx->i2c, ctx->i2c_addr, len + 1u, buf,
-                             /*skip_stop=*/false);
+  TRY(i2c_testutils_write(&ctx->i2c, ctx->i2c_addr, len + 1u, buf,
+        /*skip_stop=*/false));
+  return i2c_testutils_wait_transaction_finish(&ctx->i2c);
+
 }
 
 /**
@@ -58,13 +60,13 @@ static status_t reg_write(i3c_bob_ctx_t *ctx, size_t offset,
  * conventional register read: write the offset, repeated start, then read.
  */
 static status_t reg_read(i3c_bob_ctx_t *ctx, size_t offset, uint8_t *data,
-                         size_t len) {
+    size_t len) {
   TRY_CHECK(len > 0u && offset + len <= sizeof(i3c_bob_config_t));
   uint8_t off = (uint8_t)offset;
   TRY(i2c_testutils_write(&ctx->i2c, ctx->i2c_addr, 1u, &off,
-                          /*skip_stop=*/true));
+        /*skip_stop=*/true));
   return i2c_testutils_read(&ctx->i2c, ctx->i2c_addr, len, data,
-                            ctx->timeout_usec);
+      ctx->timeout_usec);
 }
 
 status_t i3c_bob_init(i3c_bob_ctx_t *ctx) {
@@ -78,21 +80,21 @@ status_t i3c_bob_init(i3c_bob_ctx_t *ctx) {
   // Control channel.
   TRY(dif_i2c_init_from_dt((dt_i2c_t)kI3cBobI2cDt, &ctx->i2c));
   TRY(i2c_testutils_set_speed(&ctx->i2c, kDifI2cSpeedStandard,
-                              kI3cBobSdaRiseNanos, kI3cBobSdaFallNanos));
+        kI3cBobSdaRiseNanos, kI3cBobSdaFallNanos));
   TRY(dif_i2c_host_set_enabled(&ctx->i2c, kDifToggleEnabled));
 
   // Run trigger. Drive the value before enabling the output so the pad never
   // glitches high.
   TRY(dif_gpio_init_from_dt((dt_gpio_t)kI3cBobTriggerGpio, &ctx->gpio));
   TRY(pinmux_testutils_connect(
-      &ctx->pinmux,
-      dt_gpio_periph_io(
+        &ctx->pinmux,
+        dt_gpio_periph_io(
           (dt_gpio_t)kI3cBobTriggerGpio,
           (dt_gpio_periph_io_t)(kDtGpioPeriphIoGpio0 + kI3cBobTriggerPin)),
-      kDtPeriphIoDirOut, (dt_pad_t)kI3cBobTriggerPad));
+        kDtPeriphIoDirOut, (dt_pad_t)kI3cBobTriggerPad));
   TRY(dif_gpio_write(&ctx->gpio, kI3cBobTriggerPin, false));
   TRY(dif_gpio_output_set_enabled(&ctx->gpio, kI3cBobTriggerPin,
-                                  kDifToggleEnabled));
+        kDifToggleEnabled));
 
   // The shadow is already zeroed, which matches the table's documented
   // power-on defaults, so it starts coherent without a read back.
@@ -109,7 +111,7 @@ status_t i3c_bob_fin(i3c_bob_ctx_t *ctx) {
 status_t i3c_bob_attach(i3c_bob_ctx_t *ctx) {
   TRY_CHECK(ctx != NULL);
   TRY(i2c_testutils_select_pinmux(&ctx->pinmux, kI3cBobI2cIdx,
-                                  I2cPinmuxPlatformIdCw340));
+        I2cPinmuxPlatformIdCw340));
   ctx->attached = true;
   return OK_STATUS();
 }
@@ -137,7 +139,7 @@ status_t i3c_bob_config_read(i3c_bob_ctx_t *ctx, i3c_bob_config_t *out) {
 status_t i3c_bob_status_get(i3c_bob_ctx_t *ctx, uint8_t *status) {
   TRY_CHECK(ctx != NULL && status != NULL);
   return reg_read(ctx, offsetof(i3c_bob_config_t, status), status,
-                  sizeof(*status));
+      sizeof(*status));
 }
 
 status_t i3c_bob_trigger_set(i3c_bob_ctx_t *ctx, bool asserted) {
@@ -157,7 +159,7 @@ status_t i3c_bob_run_command(i3c_bob_ctx_t *ctx, i3c_bob_command_t cmd) {
   TRY(i3c_bob_trigger_set(ctx, true));
   uint8_t value = (uint8_t)cmd;
   return reg_write(ctx, offsetof(i3c_bob_config_t, run_command), &value,
-                   sizeof(value));
+      sizeof(value));
 }
 
 status_t i3c_bob_spi_cs_select(i3c_bob_ctx_t *ctx, uint8_t cs) {
@@ -165,6 +167,7 @@ status_t i3c_bob_spi_cs_select(i3c_bob_ctx_t *ctx, uint8_t cs) {
   TRY_CHECK(cs <= kI3cBobMaxSpiCs, "Invalid chip select: %u", cs);
   ctx->cfg.spi_cs = cs;
   TRY(i3c_bob_config_write(ctx, NULL));
+  LOG_INFO("Selecting CS%u", cs);
   return i3c_bob_run_command(ctx, kI3cBobCommandApplySpiCs);
 }
 

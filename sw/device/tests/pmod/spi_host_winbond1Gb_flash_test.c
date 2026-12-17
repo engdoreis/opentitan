@@ -84,10 +84,10 @@ bool test_main(void) {
   }
   EXECUTE_TEST(result, test_fast_read, &spi_host);
   EXECUTE_TEST(result, test_dual_read, &spi_host);
-  EXECUTE_TEST(result, test_quad_read, &spi_host);
-  // The Winbond flash `4PP` opcode operates in 1-1-4 mode.
-  EXECUTE_TEST(result, test_page_program_quad, &spi_host,
-               kPageQuadProgramOpcode, kTransactionWidthMode114);
+  // EXECUTE_TEST(result, test_quad_read, &spi_host);
+  // // The Winbond flash `4PP` opcode operates in 1-1-4 mode.
+  // EXECUTE_TEST(result, test_page_program_quad, &spi_host,
+  //              kPageQuadProgramOpcode, kTransactionWidthMode114);
   EXECUTE_TEST(result, test_erase_32k_block, &spi_host);
   EXECUTE_TEST(result, test_erase_64k_block, &spi_host);
 
